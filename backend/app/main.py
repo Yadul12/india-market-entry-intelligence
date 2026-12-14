@@ -29,6 +29,9 @@ def ensure_initialized() -> None:
         try:
             seed_database(db)
             _INITIALIZED = True
+        except Exception:
+            db.rollback()
+            raise
         finally:
             db.close()
 

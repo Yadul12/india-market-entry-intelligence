@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.analytics.entry_strategy import evaluate_entry_strategies, synthesize_executive_recommendation
@@ -47,9 +48,17 @@ def _risk_row_to_dict(r: RiskItemRecord) -> dict:
 
 
 @router.get("/health")
-def health_check():
+def health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Database unavailable: {exc}",
+        ) from exc
     return {
         "status": "ok",
+        "database": "connected",
         "database_engine": ACTIVE_DB_ENGINE,
         "service": "india-market-entry-intelligence",
     }

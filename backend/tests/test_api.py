@@ -63,3 +63,34 @@ def test_api_end_to_end_flow():
         assert pdf.headers["content-type"] == "application/pdf"
         assert pdf.content.startswith(b"%PDF-")
         assert len(pdf.content) > 5000
+
+
+def test_idempotent_seeding_and_strict_postgres_failure(monkeypatch):
+    import pytest
+    from app.db.database import SessionLocal, _resolve_database_url
+    from app.db.models import CompetitorRecord, FinancialScenarioRecord, RiskItemRecord, SourceRegisterRecord
+    from app.db.seed import seed_database
+
+    db = SessionLocal()
+    try:
+        before_counts = (
+            db.query(SourceRegisterRecord).count(),
+            db.query(CompetitorRecord).count(),
+            db.query(FinancialScenarioRecord).count(),
+            db.query(RiskItemRecord).count(),
+        )
+        seed_database(db)
+        after_counts = (
+            db.query(SourceRegisterRecord).count(),
+            db.query(CompetitorRecord).count(),
+            db.query(FinancialScenarioRecord).count(),
+            db.query(RiskItemRecord).count(),
+        )
+        assert before_counts == after_counts
+    finally:
+        db.close()
+
+    monkeypatch.setenv("DB_CONNECT_RETRIES", "1")
+    monkeypatch.setenv("DB_CONNECT_RETRY_DELAY", "0")
+    with pytest.raises(RuntimeError, match="Refusing to fall back to ephemeral SQLite"):
+        _resolve_database_url("postgresql://invalid:invalid@127.0.0.1:1/nonexistent")
