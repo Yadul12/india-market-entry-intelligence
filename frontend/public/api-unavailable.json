@@ -1,0 +1,3 @@
+{
+  "detail": "India Market Entry & Strategic Growth Intelligence Python FastAPI backend runs separately from Netlify. Set VITE_API_BASE_URL in Netlify environment variables to connect live APIs."
+}
